@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.ipynb_checkpoints/
+.venv/
+.env
+
+data/raw/**
+data/processed/**
+!data/.gitkeep
+figures/*
+!figures/.gitkeep
