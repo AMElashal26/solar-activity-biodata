@@ -14,11 +14,12 @@ from solar_health.analysis.timeseries import differencing_pipeline
 def _granger(df: pd.DataFrame, cause: str, effect: str, max_lag: int) -> list[dict]:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        res = grangercausalitytests(df[[effect, cause]].dropna(), maxlag=max_lag, verbose=False)
+        res = grangercausalitytests(df[[effect, cause]].dropna(), maxlag=max_lag)
     rows = []
     for lag, (tests, _) in res.items():
         f, p, *_ = tests["ssr_ftest"]
-        rows.append({"cause": cause, "effect": effect, "lag": lag, "F": float(f), "p": float(p)})
+        rows.append({"cause": cause, "effect": effect, "lag": int(lag), "F": float(f),
+                     "p": float(p)})
     return rows
 
 

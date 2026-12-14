@@ -27,6 +27,7 @@ around them: no key rotation, no parallel requests, no mirror hosts, and no scra
 | A request may span at most 60 days | HTTP 400 `Date range cannot exceed 60 days. You requested 364 days.` | `chunk_days = 60`: each request covers a window of 60 days or fewer |
 | `DEMO_KEY` hourly quota (`X-RateLimit-Limit: 10` when tested on 2026-12-14) | Response headers | Fetch a small demo range only; use a personal key for multi-year fetches |
 | A quota counter on every response | `X-RateLimit-Remaining` | The client stops when 5 or fewer requests remain |
+| Personal key quota: `X-RateLimit-Limit: 2500` per hour (verified 2026-12-14 with the project key) | Response headers | A full fetch of about 550 requests uses about 22% of one hour's quota |
 
 **NASA's documented policy.** The api.nasa.gov page is rendered with JavaScript, so it could
 not be fetched automatically. Confirm these figures on the page:

@@ -22,7 +22,10 @@ def deseasonalize(series: pd.Series, period: int = 365) -> pd.Series:
 def adf_kpss_tests(series: pd.Series, alpha: float = 0.05) -> dict:
     """ADF (H0: unit root) plus KPSS (H0: stationary). Stationary = ADF rejects and KPSS doesn't."""
     x = series.dropna().to_numpy(float)
-    adf_stat, adf_p, *_ = adfuller(x, autolag="AIC")
+    try:
+        adf_stat, adf_p, *_ = adfuller(x, autolag="AIC", result_object=False)
+    except TypeError:  # statsmodels < 0.15
+        adf_stat, adf_p, *_ = adfuller(x, autolag="AIC")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # KPSS warns when p is outside its lookup table
         kpss_stat, kpss_p, *_ = kpss(x, regression="c", nlags="auto")

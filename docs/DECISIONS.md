@@ -83,3 +83,26 @@ If a decision is reversed, a new entry supersedes the old one.
   ~11-year solar cycle can create spurious correlations.
 - **Granger causality only on stationary series** (checked with ADF and KPSS, differencing if
   needed). Granger tests predictive precedence, not physical causation.
+
+## D-009 Inference that accounts for autocorrelated daily series
+- **Context:** Daily health series are strongly autocorrelated (AR(1), seasonality), and storms
+  cluster. Naive Spearman or OLS p-values assume independent days and become badly
+  over-confident. A unit test shows two independent random walks "correlating".
+- **Decision:**
+  - Cross-correlation p-values come from a **circular-shift surrogate test**. The health series
+    is rotated against the solar series, which preserves each series' autocorrelation.
+  - CIs use a **moving-block bootstrap** (block ≈ n^(1/3)).
+  - Regression uses **Newey-West HAC** standard errors.
+  - SEA treats **events** as the independent units, with optional declustering so that
+    overlapping storm windows aren't double-counted.
+- **Consequences:** CIs are wider and p-values more honest. In the null-world test the pipeline
+  reports no significant lag, while the injected 2-day effect is still recovered.
+
+## D-010 Adapting to library changes (statsmodels 0.15, pandas 3)
+- **Context:** statsmodels 0.15 removed the `verbose` argument from `grangercausalitytests`, and
+  `adfuller` warns ahead of a change to its return type. pandas 3 enables copy-on-write and a
+  default string dtype.
+- **Decision:** Call the new signatures and pass `result_object=False` to `adfuller`, with a
+  fallback for older versions. Avoid chained assignment.
+- **Consequences:** Runs on current releases without deprecation noise. Minimum versions stay in
+  `pyproject.toml`.
