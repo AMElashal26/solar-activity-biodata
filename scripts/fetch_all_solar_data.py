@@ -26,7 +26,9 @@ def main() -> int:
         logging.error("%s", exc)
         return 2
     for t, recs in raw.items():
-        print(f"{t}: {len(recs)} records")
+        note = "  (endpoint unavailable, skipped)" if t in client.unavailable else ""
+        print(f"{t}: {len(recs)} records{note}")
+    print(f"HTTP requests made this run: {client.requests_made}")
     if client.rate_limit_remaining is not None:
         print(f"api.nasa.gov requests remaining this hour: {client.rate_limit_remaining}")
     return 0

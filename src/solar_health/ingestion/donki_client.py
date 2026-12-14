@@ -23,22 +23,46 @@ class RateLimitExhausted(RuntimeError):
     pass
 
 
+class EndpointUnavailable(RuntimeError):
+    pass
+
+
 class DonkiClient:
+    """Fetches DONKI events within api.nasa.gov's published limits.
+
+    Requests are sequential and spaced by `polite_delay`; the run stops (it never
+    retry-loops) on HTTP 429 or once the quota header falls to `min_remaining`.
+    """
+
     def __init__(self, config: Config, session: requests.Session | None = None,
-                 sleep=time.sleep):
+                 sleep=time.sleep, polite_delay: float = 1.0, min_remaining: int = 5):
         self.config = config
         self.session = session or requests.Session()
         self.cache = JsonCache(config.path(config.cache_dir))
         self._sleep = sleep
+        self.polite_delay = polite_delay
+        self.min_remaining = min_remaining
         self.rate_limit_remaining: int | None = None
+        self.requests_made = 0
+        self.unavailable: list[str] = []
 
     def _get(self, event_type: str, start: str, end: str) -> list[dict[str, Any]]:
+        if self.rate_limit_remaining is not None and self.rate_limit_remaining <= self.min_remaining:
+            raise RateLimitExhausted(
+                f"only {self.rate_limit_remaining} api.nasa.gov requests left this hour; "
+                "stopping to stay within the quota. Rerun later - fetched windows are cached."
+            )
+        if self.requests_made:
+            self._sleep(self.polite_delay)
         url = f"{self.config.donki_base_url.rstrip('/')}/{event_type}"
-        params = {"startDate": start, "endDate": end, "api_key": self.config.donki_api_key}
+        params = {"startDate": start, "endDate": end}
+        headers = {"X-Api-Key": self.config.donki_api_key}
         delay = 2.0
         for attempt in range(1, self.config.retry_attempts + 1):
+            self.requests_made += 1
             try:
-                resp = self.session.get(url, params=params, timeout=self.config.request_timeout)
+                resp = self.session.get(url, params=params, headers=headers,
+                                        timeout=self.config.request_timeout)
             except requests.RequestException as exc:
                 log.warning("%s %s..%s attempt %d failed: %s", event_type, start, end, attempt, exc)
                 if attempt == self.config.retry_attempts:
@@ -52,21 +76,20 @@ class DonkiClient:
                 self.rate_limit_remaining = int(remaining)
 
             if resp.status_code == 429:
-                if attempt == self.config.retry_attempts:
-                    raise RateLimitExhausted(
-                        "api.nasa.gov rate limit hit. DEMO_KEY allows ~30 requests/hour; "
-                        "set NASA_API_KEY (free at api.nasa.gov) or rerun later - "
-                        "already-fetched windows are cached."
-                    )
-                self._sleep(delay)
-                delay *= 2
-                continue
+                raise RateLimitExhausted(
+                    "api.nasa.gov returned 429 (hourly quota used). Not retrying; rerun after "
+                    "the quota resets or use a personal key - fetched windows are cached."
+                )
             if resp.status_code >= 500:
                 if attempt == self.config.retry_attempts:
                     resp.raise_for_status()
                 self._sleep(delay)
                 delay *= 2
                 continue
+            if resp.status_code == 404:
+                raise EndpointUnavailable(f"{url} returned 404")
+            if resp.status_code == 400:
+                raise ValueError(f"DONKI rejected {start}..{end}: {resp.text.strip()[:200]}")
             resp.raise_for_status()
             # DONKI returns an empty body (not "[]") when a window has no events.
             if not resp.content.strip():
@@ -94,7 +117,16 @@ class DonkiClient:
     def fetch_all_events(self, start: str | None = None, end: str | None = None,
                          event_types=None) -> dict[str, list[dict[str, Any]]]:
         types = event_types or self.config.donki_event_types
-        return {t: self.fetch_events(t, start, end) for t in types}
+        out: dict[str, list[dict[str, Any]]] = {}
+        self.unavailable = []
+        for t in types:
+            try:
+                out[t] = self.fetch_events(t, start, end)
+            except EndpointUnavailable as exc:
+                log.warning("skipping %s: %s", t, exc)
+                self.unavailable.append(t)
+                out[t] = []
+        return out
 
     @staticmethod
     def to_dataframes(raw: dict[str, list[dict[str, Any]]]) -> dict[str, pd.DataFrame]:

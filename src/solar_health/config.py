@@ -18,7 +18,7 @@ class Config:
     donki_base_url: str = "https://api.nasa.gov/DONKI"
     donki_api_key: str = "DEMO_KEY"
     donki_event_types: tuple[str, ...] = ("FLR", "GST", "CME", "SEP", "HSS", "IPS")
-    chunk_days: int = 365
+    chunk_days: int = 60
     cache_dir: str = "data/raw/donki"
     request_timeout: int = 60
     retry_attempts: int = 4
