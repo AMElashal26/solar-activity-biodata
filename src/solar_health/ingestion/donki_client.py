@@ -45,6 +45,7 @@ class DonkiClient:
         self.rate_limit_remaining: int | None = None
         self.requests_made = 0
         self.unavailable: list[str] = []
+        self.missing_windows: list[tuple[str, str, str]] = []
 
     def _get(self, event_type: str, start: str, end: str) -> list[dict[str, Any]]:
         if self.rate_limit_remaining is not None and self.rate_limit_remaining <= self.min_remaining:
@@ -99,7 +100,8 @@ class DonkiClient:
         raise RuntimeError("unreachable")
 
     def fetch_events(self, event_type: str, start: str | None = None, end: str | None = None,
-                     use_cache: bool = True) -> list[dict[str, Any]]:
+                     use_cache: bool = True, offline: bool = False) -> list[dict[str, Any]]:
+        """With `offline`, only cached windows are read and missing ones are recorded, not fetched."""
         if event_type not in EVENT_TYPES:
             raise ValueError(f"unsupported event type {event_type!r}")
         start = start or self.config.start_date
@@ -107,6 +109,9 @@ class DonkiClient:
         records: list[dict[str, Any]] = []
         for c_start, c_end in chunk_date_range(start, end, self.config.chunk_days):
             cached = self.cache.get(event_type, c_start, c_end) if use_cache else None
+            if cached is None and offline:
+                self.missing_windows.append((event_type, c_start, c_end))
+                continue
             if cached is None:
                 cached = self._get(event_type, c_start, c_end)
                 self.cache.put(event_type, c_start, c_end, cached)
@@ -115,13 +120,13 @@ class DonkiClient:
         return records
 
     def fetch_all_events(self, start: str | None = None, end: str | None = None,
-                         event_types=None) -> dict[str, list[dict[str, Any]]]:
+                         event_types=None, offline: bool = False) -> dict[str, list[dict[str, Any]]]:
         types = event_types or self.config.donki_event_types
         out: dict[str, list[dict[str, Any]]] = {}
         self.unavailable = []
         for t in types:
             try:
-                out[t] = self.fetch_events(t, start, end)
+                out[t] = self.fetch_events(t, start, end, offline=offline)
             except EndpointUnavailable as exc:
                 log.warning("skipping %s: %s", t, exc)
                 self.unavailable.append(t)
