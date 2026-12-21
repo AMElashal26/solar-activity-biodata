@@ -34,7 +34,7 @@ def apply_style() -> None:
         "axes.spines.top": False, "axes.spines.right": False,
         "axes.prop_cycle": matplotlib.cycler(color=SERIES),
         "lines.linewidth": 2.0, "font.size": 10, "axes.titlesize": 12,
-        "axes.titleweight": "semibold", "legend.frameon": False,
+        "axes.titleweight": "bold", "legend.frameon": False,
         "figure.dpi": 110, "savefig.dpi": 200, "savefig.bbox": "tight",
     })
 

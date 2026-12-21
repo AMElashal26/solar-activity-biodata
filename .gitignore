@@ -10,6 +10,6 @@ __pycache__/
 
 data/raw/**
 data/processed/**
+!data/processed/results/
+!data/processed/results/*.csv
 !data/.gitkeep
-figures/*
-!figures/.gitkeep

@@ -1,6 +1,6 @@
 # Checkpoint: how to resume this project
 
-Last saved: 2026-12-15. Branch: `claude/nasa-solar-health-analysis-QZWYh`.
+Last saved: 2026-12-21. **Status: plan complete.** All steps below are done. Branch: `claude/nasa-solar-health-analysis-QZWYh`.
 
 ## State
 - **Done and pushed:**
@@ -42,8 +42,15 @@ Fetching anything new needs a NASA key: `NASA_API_KEY` locally, or the proxy cre
 2. ~~**Reverse Granger (D-012).**~~ DONE 2026-12-21. Health → solar came out "significant" (p ≈ 1e-170). The
    suspected cause is storm persistence plus the lag-1 kernel weight. Investigate on the null
    world and with a kernel that has no lag-1 weight, then document the finding.
-3. Add `tests/test_plots_smoke.py`.
-4. Write `scripts/generate_synthetic_health.py` and `scripts/run_full_pipeline.py`. Run both
+3. DONE: Add `tests/test_plots_smoke.py`.
+4. DONE: Write `scripts/generate_synthetic_health.py` and `scripts/run_full_pipeline.py`. Run both
    the realistic and the null world; write figures, CSVs and `docs/RESULTS.md`.
-5. Notebooks 00-05, generated with nbformat and executed with nbconvert.
-6. README, `config/example.toml`, the CASE_STUDY results, and CHANGELOG.
+5. DONE: Notebooks 00-05, generated with nbformat and executed with nbconvert.
+6. DONE: README, `config/example.toml`, the CASE_STUDY results, and CHANGELOG.
+
+## Possible next steps (not started)
+- Add a continuous geomagnetic index (e.g. GFZ Kp or Ap) as a second exposure source, to remove
+  the storm-only censoring (D-006).
+- Plug in a real outcome dataset (wearables or CDC WONDER) via `CDCWonderLoader` or a new loader.
+- Retry the DONKI FLR endpoint, which returned 404 at fetch time; the client picks it up
+  automatically.

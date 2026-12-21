@@ -192,9 +192,13 @@ def main() -> int:
 
     cfg = load_config(args.config)
     solar = load_solar(cfg, offline=True)
-    if solar.missing_windows:
+    missing = [w for w in solar.missing_windows if w[0] not in solar.unavailable]
+    if solar.unavailable:
+        log.info("no cached data for %s (endpoint unavailable when fetched)",
+                 ", ".join(solar.unavailable))
+    if missing:
         log.warning("%d cache windows missing; run scripts/fetch_all_solar_data.py or restore "
-                    "data/snapshots", len(solar.missing_windows))
+                    "data/snapshots", len(missing))
     fig_dir = cfg.path(cfg.figures_dir)
     out_dir = cfg.path(cfg.processed_dir) / "results"
     fig_dir.mkdir(parents=True, exist_ok=True)

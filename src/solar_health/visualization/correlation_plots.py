@@ -46,9 +46,12 @@ def plot_lag_correlation(sweeps: dict[str, pd.DataFrame], alpha: float = 0.05, s
         ax.set_xlabel("Lag (days, solar leads)")
         ax.set_xticks(sw["lag"])
     axes[0].set_ylabel("Spearman r")
-    axes[0].legend(loc="lower left", fontsize=8)
+    handles, labels = axes[0].get_legend_handles_labels()
+    if not handles:
+        handles, labels = axes[-1].get_legend_handles_labels()
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    fig.legend(handles, labels, loc="upper right", ncol=2, fontsize=8, bbox_to_anchor=(1, 1))
     footnote(fig, synthetic)
-    fig.tight_layout()
     return fig, axes
 
 

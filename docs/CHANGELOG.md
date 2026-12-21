@@ -22,3 +22,11 @@
   ADF only; Granger prewhitens and applies FDR across lags; 2 regression tests added.
 - Reparametrized the synthetic effect as `effect_sd_per_kp`, default 0.05, giving
   literature-scale storm effects (D-011). 39 tests pass.
+- Added `run_full_pipeline.py` (realistic world, null world, calibration across 20 seeds per
+  setting), `generate_synthetic_health.py`, `build_notebooks.py`, plot smoke tests (43 tests),
+  README and `config/example.toml`.
+- Full run: the true 2-day lag was recovered on all metrics. The null world is clean.
+  Calibration: false-positive rate 0-5%, power 100%. Figures and result CSVs are now
+  committed. CASE_STUDY results and the "what real evidence needs" section are written.
+- Fixed the lag-plot legend covering a data point, a font-weight warning, and a misleading
+  cache warning for the unavailable FLR endpoint.
