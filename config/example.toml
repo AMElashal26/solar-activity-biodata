@@ -1,0 +1,25 @@
+# Copy to config/my_study.toml, edit, and pass with --config config/my_study.toml.
+# Every key is optional; anything left out falls back to the defaults in config/default.toml.
+
+[dates]
+start_date = "2010-01-01"       # DONKI coverage is good from 2010 onward
+end_date = "2024-12-31"
+
+[donki]
+# Never put a real key here. Set NASA_API_KEY in your shell, or use the cloud proxy credential.
+api_key = "DEMO_KEY"
+event_types = ["GST", "CME", "SEP", "HSS", "IPS"]   # FLR currently returns 404 from the gateway
+chunk_days = 60                  # hard limit: api.nasa.gov rejects ranges over 60 days
+
+[health]
+source = "synthetic"             # or "cdc_wonder" with data_path pointing at a WONDER export
+n_subjects = 50                  # more subjects = more power to detect small effects
+effect_sd_per_kp = 0.05          # 0 = null world; 0.15 = strong effect for demos
+injection_lag_days = 2           # the true lag the analyses should recover
+
+[analysis]
+lag_days_max = 7
+alpha = 0.05
+correction_method = "fdr_bh"     # or "bonferroni" (more conservative)
+sea_window_before = 5
+sea_window_after = 10
