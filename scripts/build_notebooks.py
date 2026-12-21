@@ -44,7 +44,9 @@ NOTEBOOKS = {
         ("code", "print('Unavailable endpoints:', solar.unavailable or 'none')\n"
                  "print('Missing cache windows:', len(solar.missing_windows))"),
         ("md", "## A storm record, parsed\nThe May 2024 \"Gannon\" storm reached Kp 9 (G5)."),
-        ("code", "solar.events['GST'].query(\"event_time >= '2024-05-01' and event_time < '2024-06-01'\")"),
+        ("code", "gst = solar.events['GST']\n"
+                 "gst[(gst.event_time >= pd.Timestamp('2024-05-01', tz='UTC')) &\n"
+                 "    (gst.event_time < pd.Timestamp('2024-06-01', tz='UTC'))]"),
         ("md", "## Daily feature table\nOne row per UTC day. DONKI reports Kp only *during* "
                "storms, so quiet days have `gst_kp_max = 0` and `storm_day = 0` (D-006)."),
         ("code", "daily.describe().T.round(3)"),

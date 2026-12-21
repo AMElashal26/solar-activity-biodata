@@ -30,3 +30,7 @@
   committed. CASE_STUDY results and the "what real evidence needs" section are written.
 - Fixed the lag-plot legend covering a data point, a font-weight warning, and a misleading
   cache warning for the unavailable FLR endpoint.
+- Executed all six notebooks with outputs saved: 0 errors, 16 embedded charts. Notebook 02
+  reproduces the pipeline (lag 2 for every metric in the realistic world, none in the null
+  world). Fixed the style module forcing the Agg backend, which had blocked inline charts, and a
+  pandas 3 timezone comparison in notebook 00.
