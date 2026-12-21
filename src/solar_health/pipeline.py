@@ -146,3 +146,35 @@ def summarize(results: dict, alpha: float) -> pd.DataFrame:
 def save_json(obj, path) -> None:
     with open(path, "w") as fh:
         json.dump(obj, fh, indent=2, default=str)
+
+
+def calibration_study(cfg: Config, solar: SolarData, effects=(0.0, 0.05), n_seeds: int = 20,
+                      metric: str = "hrv_ms", n_perm: int = 200) -> pd.DataFrame:
+    """Re-runs the two headline tests on many simulated cohorts.
+
+    With effect 0 the rejection rate is the false-positive rate (should be near alpha); with the
+    realistic effect it is the power. Uses the deseasonalized cross-correlation (any lag with
+    FDR q < alpha) and the SEA (any post-onset day with FDR q < alpha).
+    """
+    onsets = decluster_events(solar.storms["day"], cfg.sea_window_after)
+    rows = []
+    for effect in effects:
+        for i in range(n_seeds):
+            seed = cfg.synthetic_seed + 1000 + i
+            panel = SyntheticHealthGenerator(cfg).generate(solar.daily, effect_sd_per_kp=effect,
+                                                           seed=seed)
+            cohort = preprocess(daily_cohort_mean(panel, [metric]))
+            sweep = cross_correlation_sweep(solar.daily["gst_kp_max"], deseasonalize(cohort[metric]),
+                                            cfg.lag_days_max, n_bootstrap=50, n_perm=n_perm,
+                                            seed=seed)
+            windows = create_event_windows(onsets, cohort, cfg.sea_window_before,
+                                           cfg.sea_window_after)
+            sea = superposed_epoch_analysis(windows, metric, n_bootstrap=50, seed=seed).table
+            post = sea[sea["epoch_day"] >= 0]
+            rows.append({
+                "effect_sd_per_kp": effect, "seed": seed,
+                "crosscorr_detect": bool((sweep["p_adj"] < cfg.alpha).any()),
+                "crosscorr_best_lag": find_optimal_lag(sweep, cfg.alpha),
+                "sea_detect": bool((post["p_adj"] < cfg.alpha).any()),
+            })
+    return pd.DataFrame(rows)
