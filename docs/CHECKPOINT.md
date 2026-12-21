@@ -37,9 +37,9 @@ Fetching anything new needs a NASA key: `NASA_API_KEY` locally, or the proxy cre
 `api.nasa.gov` in the cloud environment (see docs/DATA_ACCESS.md).
 
 ## Next steps (from docs/PLAN.md, "Progress checkpoint")
-1. **Calibration (D-011).** The injected effect is unrealistically strong at strength 0.15
+1. ~~**Calibration (D-011).**~~ DONE 2026-12-21. The injected effect is unrealistically strong at strength 0.15
    (cohort r ≈ 0.31, an HRV drop of ~19 ms). Set the default `injection_strength` to 0.02.
-2. **Reverse Granger (D-012).** Health → solar came out "significant" (p ≈ 1e-170). The
+2. ~~**Reverse Granger (D-012).**~~ DONE 2026-12-21. Health → solar came out "significant" (p ≈ 1e-170). The
    suspected cause is storm persistence plus the lag-1 kernel weight. Investigate on the null
    world and with a kernel that has no lag-1 weight, then document the finding.
 3. Add `tests/test_plots_smoke.py`.

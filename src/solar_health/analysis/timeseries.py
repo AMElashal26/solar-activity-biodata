@@ -33,17 +33,32 @@ def adf_kpss_tests(series: pd.Series, alpha: float = 0.05) -> dict:
         "adf_stat": float(adf_stat), "adf_p": float(adf_p),
         "kpss_stat": float(kpss_stat), "kpss_p": float(kpss_p),
         "stationary": bool(adf_p < alpha and kpss_p >= alpha),
+        "unit_root": bool(adf_p >= alpha),
+        # ADF rejects a unit root but KPSS rejects level-stationarity: typical of a stationary
+        # series with slow mean shifts (e.g. the solar cycle). Detrend, don't difference.
+        "level_shifts": bool(adf_p < alpha and kpss_p < alpha),
     }
 
 
 def differencing_pipeline(series: pd.Series, max_d: int = 2) -> tuple[pd.Series, int]:
+    """Difference only while ADF cannot reject a unit root.
+
+    Requiring KPSS to agree as well over-differences spiky stationary series such as storm Kp,
+    which manufactures spurious Granger results (docs/DECISIONS.md D-012).
+    """
     s = series.dropna()
     for d in range(max_d + 1):
-        if adf_kpss_tests(s)["stationary"]:
+        if not adf_kpss_tests(s)["unit_root"]:
             return s, d
         if d < max_d:
             s = s.diff().dropna()
     return s, max_d
+
+
+def remove_slow_trend(series: pd.Series, window: int = 365) -> pd.Series:
+    """Subtract a centered rolling mean, removing solar-cycle and other slow level shifts."""
+    trend = series.rolling(window, center=True, min_periods=window // 2).mean()
+    return (series - trend).rename(series.name)
 
 
 def detect_anomalies(series: pd.Series, method: str = "zscore",

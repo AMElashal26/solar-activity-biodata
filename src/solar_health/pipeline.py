@@ -55,9 +55,9 @@ def load_solar(cfg: Config, offline: bool = True) -> SolarData:
                      sorted(set(client.unavailable) | set(empty)), client.missing_windows)
 
 
-def build_health(cfg: Config, solar_daily: pd.DataFrame, injection_strength: float | None = None):
+def build_health(cfg: Config, solar_daily: pd.DataFrame, effect_sd_per_kp: float | None = None):
     panel = SyntheticHealthGenerator(cfg).generate(solar_daily,
-                                                   injection_strength=injection_strength)
+                                                   effect_sd_per_kp=effect_sd_per_kp)
     cohort = add_season_covariates(preprocess(daily_cohort_mean(panel, METRIC_NAMES)))
     return panel, cohort
 
@@ -135,10 +135,10 @@ def summarize(results: dict, alpha: float) -> pd.DataFrame:
             "sea_peak_q": float(post.loc[peak_day, "p_adj"]),
             "sea_n_events": results["sea"][m].n_events,
             "dl_peak_lag": int(dl.loc[dl["coef"].abs().idxmax(), "lag"]),
-            "granger_min_p_solar_to_health": float(
-                results["granger"][m].query("cause == 'gst_kp_max'")["p"].min()),
-            "granger_min_p_health_to_solar": float(
-                results["granger"][m].query("cause != 'gst_kp_max'")["p"].min()),
+            "granger_min_q_solar_to_health": float(
+                results["granger"][m].query("cause == 'gst_kp_max'")["p_adj"].min()),
+            "granger_min_q_health_to_solar": float(
+                results["granger"][m].query("cause != 'gst_kp_max'")["p_adj"].min()),
         })
     return pd.DataFrame(rows)
 

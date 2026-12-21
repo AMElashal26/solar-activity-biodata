@@ -39,6 +39,8 @@ superposed epoch analysis (SEA). Each choice is logged in `DECISIONS.md`.
 | 5 | FLR endpoint returns 404 | Skip and report; flare features are optional | D-005 |
 | 6 | Kp present only during storms | Storm-day indicators; event-based methods | D-006 |
 | 7 | No public daily individual-level health data | Synthetic panel with known truth plus a null calibration | D-007 |
+| 8 | The first effect parametrization (share of variance) gave implausibly large storm-day effects | Reparametrized as SD per Kp unit; default 0.05 gives HRV −3.5% at peak | D-011 |
+| 9 | Falsification check failed: health "Granger-caused" storms (p ≈ 1e-168) | Traced to over-differencing a spiky stationary series. ADF-only differencing, prewhitening and FDR across lags; the reverse direction is now null | D-012 |
 
 ## 6. Threats to validity
 - **Synthetic outcomes:** results validate the method, not a biological effect.

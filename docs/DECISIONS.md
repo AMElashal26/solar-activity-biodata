@@ -106,3 +106,46 @@ If a decision is reversed, a new entry supersedes the old one.
   fallback for older versions. Avoid chained assignment.
 - **Consequences:** Runs on current releases without deprecation noise. Minimum versions stay in
   `pyproject.toml`.
+
+## D-011 Specify the injected effect per storm, not as a share of variance
+- **Context:** The first parametrization, `injection_strength` (the share of each subject's
+  daily variance driven by storms), gave implausible effects on the real storm record. Strength
+  0.15 produced HRV drops of 19 ms. Even 0.02 gave 6.7 ms (15% of mean HRV). Storms fill only
+  about 3% of days, so a small variance share concentrates into large jumps on storm days. The
+  parameter was also hard to interpret.
+- **Decision:** Replace it with `effect_sd_per_kp`: the per-subject shift at the peak lag, in
+  SDs of the metric, for each Kp unit above 4. The default is **0.05**, so a Kp 7 (G3) storm
+  moves each person 0.15 SD. 0.15 is kept as an explicit "strong" scenario in the tests.
+- **Result on the real 2010-2024 storms (50 subjects):** HRV −1.6 ms (−3.5%), systolic BP
+  +1.4 mmHg, sleep −7 minutes at storm peaks. This is the order of magnitude reported in the
+  literature, and the pipeline still recovers the 2-day lag.
+- **Consequences:** The effect size reads like a clinical effect, and power can be reasoned about
+  directly: how many subjects and storms are needed to detect a given SD shift.
+
+## D-012 Reverse Granger artifact: over-differencing a spiky stationary series
+- **Context:** A falsification check, health → solar Granger causality, came out "significant"
+  at p ≈ 1e-168. That is physically impossible; health cannot cause storms.
+- **Investigation:**
+  1. *Hypothesis 1, storm persistence plus the kernel's lag-1 weight:* rejected. Kp's lag-1
+     autocorrelation is only 0.23, and a single-lag kernel still gave p ≈ 1e-144.
+  2. *Hypothesis 2, over-differencing:* confirmed. Kp is stationary by ADF (stat −10.6,
+     p ≈ 0), but KPSS rejects marginally (p = 0.041) because storm frequency drifts with the
+     11-year solar cycle. The old rule required *both* tests to agree, so Kp was differenced and
+     HRV was not. Differencing a stationary spiky series makes it non-invertible, and the
+     health series, which carries undifferenced Kp information, then "predicts" it. Testing in
+     levels dropped the reverse p from 1e-168 to about 0.006.
+  3. *What remained:* slow shared drift (the solar cycle in Kp) plus taking the minimum of 5
+     uncorrected lag p-values. Removing Kp's 365-day rolling mean, using the STL residual for
+     health and FDR-adjusting across lags made reverse results null in 5 of 6 seed × effect
+     runs. The null world stayed clean.
+- **Decision:**
+  - `differencing_pipeline` differences only when ADF cannot reject a unit root. KPSS is
+    reported as a `level_shifts` diagnostic, which calls for detrending, not differencing.
+  - `granger_causality_table` prewhitens by default and reports `p_adj` (FDR across lags,
+    within each direction). `significant` uses `p_adj`.
+  - Regression tests: a storm-like spiky series must not be differenced, and reverse Granger
+    must not come out significant in the strong-effect scenario.
+- **Lesson for the study:** Granger tests on zero-inflated event exposures are fragile.
+  Preprocessing choices alone can produce "causality" in a direction that is impossible.
+  Always run the reverse direction as a negative control, and report preprocessing alongside
+  results.

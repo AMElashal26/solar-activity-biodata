@@ -27,7 +27,7 @@ class Config:
     health_data_path: str = "data/raw/health/cdc_wonder.txt"
     synthetic_seed: int = 42
     n_subjects: int = 50
-    injection_strength: float = 0.15
+    effect_sd_per_kp: float = 0.05
     injection_lag_days: int = 2
 
     lag_days_max: int = 7
@@ -67,7 +67,7 @@ _SECTION_KEYS = {
         "data_path": "health_data_path",
         "synthetic_seed": "synthetic_seed",
         "n_subjects": "n_subjects",
-        "injection_strength": "injection_strength",
+        "effect_sd_per_kp": "effect_sd_per_kp",
         "injection_lag_days": "injection_lag_days",
     },
     "analysis": {k: k for k in (

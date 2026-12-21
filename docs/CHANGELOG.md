@@ -16,3 +16,9 @@
 - Added `pipeline.py`, the plotting modules and offline cache mode.
 - Checkpoint: committed a compressed snapshot of the DONKI cache, `docs/PLAN.md` and
   `docs/CHECKPOINT.md` so work can resume from a fresh environment.
+
+## 2026-12-21
+- Resolved the reverse-Granger artifact: over-differencing Kp (D-012). Differencing now uses
+  ADF only; Granger prewhitens and applies FDR across lags; 2 regression tests added.
+- Reparametrized the synthetic effect as `effect_sd_per_kp`, default 0.05, giving
+  literature-scale storm effects (D-011). 39 tests pass.

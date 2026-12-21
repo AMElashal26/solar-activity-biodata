@@ -38,39 +38,38 @@ def storm_exposure(solar_daily: pd.DataFrame) -> pd.Series:
 
 
 def lagged_kernel_signal(exposure: pd.Series, lag: int) -> pd.Series:
-    """Spread each storm day's drive over lag-1..lag+1 with weights 0.5/1/0.5, then standardize."""
+    """Spread each storm day's drive over lag-1..lag+1 with weights 0.5/1/0.5 (peak at `lag`)."""
     weights = {lag - 1: 0.5, lag: 1.0, lag + 1: 0.5}
-    sig = sum(w * exposure.shift(k, fill_value=0.0) for k, w in weights.items() if k >= 0)
-    sd = sig.std()
-    return (sig - sig.mean()) / sd if sd > 0 else sig * 0.0
+    return sum(w * exposure.shift(k, fill_value=0.0) for k, w in weights.items() if k >= 0)
 
 
 class SyntheticHealthGenerator:
     """Daily panel of n_subjects with AR(1) noise, an annual cycle and an injected storm effect.
 
-    `injection_strength` is the share of each subject's daily variance attributable to the storm
-    signal; 0 produces a null world in which no real association exists.
+    `effect_sd_per_kp` is the per-subject shift at the peak lag, in units of the metric's SD, for
+    each Kp unit above 4 (so a Kp 7 storm moves a metric 3x this). 0 is a null world in which
+    no association exists (docs/DECISIONS.md D-011).
     """
 
     def __init__(self, config: Config):
         self.config = config
 
     def generate(self, solar_daily: pd.DataFrame, n_subjects: int | None = None,
-                 injection_strength: float | None = None, lag: int | None = None,
+                 effect_sd_per_kp: float | None = None, lag: int | None = None,
                  seed: int | None = None) -> pd.DataFrame:
         n = n_subjects or self.config.n_subjects
-        strength = self.config.injection_strength if injection_strength is None else injection_strength
+        effect = self.config.effect_sd_per_kp if effect_sd_per_kp is None else effect_sd_per_kp
         lag = self.config.injection_lag_days if lag is None else lag
         rng = np.random.default_rng(self.config.synthetic_seed if seed is None else seed)
-        if not 0 <= strength < 1:
-            raise ValueError("injection_strength must be in [0, 1)")
+        if effect < 0:
+            raise ValueError("effect_sd_per_kp must be >= 0 (direction is set per metric)")
 
         dates = solar_daily.index
         t = len(dates)
         doy = dates.dayofyear.to_numpy()
         season = np.cos(2 * np.pi * (doy - 15) / 365.25)  # max mid-January
         signal = lagged_kernel_signal(storm_exposure(solar_daily), lag).to_numpy()
-        beta = np.sqrt(strength / (1 - strength))  # var(signal part)/var(total) = strength
+        beta = effect
 
         frames = []
         phi = 0.6
@@ -87,7 +86,7 @@ class SyntheticHealthGenerator:
                 subj[m.name] = np.clip(m.mean + m.sd * z, m.lo, m.hi)
             frames.append(pd.DataFrame(subj))
         panel = pd.concat(frames, ignore_index=True)
-        panel.attrs.update(injection_strength=strength, injection_lag_days=lag, synthetic=True)
+        panel.attrs.update(effect_sd_per_kp=effect, injection_lag_days=lag, synthetic=True)
         return panel
 
 

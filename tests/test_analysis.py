@@ -16,7 +16,7 @@ from solar_health.utils.stats_helpers import apply_multiple_correction, pearson_
 
 
 def cohort(cfg, solar_daily, strength, lag=2):
-    panel = SyntheticHealthGenerator(cfg).generate(solar_daily, injection_strength=strength, lag=lag)
+    panel = SyntheticHealthGenerator(cfg).generate(solar_daily, effect_sd_per_kp=strength, lag=lag)
     return daily_cohort_mean(panel, METRIC_NAMES)
 
 
@@ -107,8 +107,16 @@ def test_stationarity_and_differencing():
     assert d == 1
 
 
-def test_granger_both_directions(cfg, solar_daily):
+def test_granger_forward_found_reverse_not(cfg, solar_daily):
+    """Reverse direction is a falsification check: health can't drive storms (D-012)."""
     df = cohort(cfg, solar_daily, 0.15).join(solar_daily)
     g = granger_causality_table(df, "gst_kp_max", "hrv_ms", max_lag=3)
     assert set(g["cause"]) == {"gst_kp_max", "hrv_ms"}
     assert g[g["cause"] == "gst_kp_max"]["significant"].any()
+    assert not g[g["cause"] == "hrv_ms"]["significant"].any()
+
+
+def test_spiky_stationary_series_is_not_differenced(solar_daily):
+    """Storm Kp is mostly zeros with spikes: stationary, so it must not be differenced."""
+    _, d = differencing_pipeline(solar_daily["gst_kp_max"])
+    assert d == 0

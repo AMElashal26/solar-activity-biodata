@@ -16,7 +16,7 @@ source = "synthetic"          # "synthetic" | "cdc_wonder"
 data_path = "data/raw/health/cdc_wonder.txt"
 synthetic_seed = 42
 n_subjects = 50
-injection_strength = 0.15     # fraction of metric variance driven by storm signal; 0 = null world
+effect_sd_per_kp = 0.05      # per-subject shift at peak lag, in SDs per Kp unit above 4 (D-011); 0 = null world
 injection_lag_days = 2
 
 [analysis]
